@@ -18,7 +18,7 @@ public class EmailService {
     private void sendEmail(String toEmail, String subject, String text) {
         try {
             String body = String.format(
-                "{\"sender\":{\"name\":\"EduTrack\",\"email\":\"Pujarnaveen094@gmail.com\"}," +
+                "{\"sender\":{\"name\":\"EduTrack\",\"email\":\"abb9c6001@smtp-brevo.com\"}," +
                 "\"to\":[{\"email\":\"%s\"}]," +
                 "\"subject\":\"%s\"," +
                 "\"textContent\":\"%s\"}",
