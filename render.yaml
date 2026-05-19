@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: edutrack-backend
+    runtime: docker
+    dockerfilePath: ./EduTrack-Backend/Dockerfile
+    dockerContext: ./EduTrack-Backend
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        value: jdbc:mysql://bkxjjjy879ykfhiwjfvg-mysql.services.clever-cloud.com:3306/bkxjjjy879ykfhiwjfvg?useSSL=true&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      - key: SPRING_DATASOURCE_USERNAME
+        value: ulv2y92jnb8qcrcy
+      - key: SPRING_DATASOURCE_PASSWORD
+        value: KgPDyhOMCDlYlsH90IsY
+      - key: SPRING_JPA_HIBERNATE_DDL_AUTO
+        value: update
+      - key: SPRING_MAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: SPRING_MAIL_PORT
+        value: "587"
+      - key: SPRING_MAIL_USERNAME
+        value: abb9c6001@smtp-brevo.com
+      - key: SPRING_MAIL_PASSWORD
+        value: IX6bzFAZ3tBcS0Mx
+      - key: SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH
+        value: "true"
+      - key: SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE
+        value: "true"
+      - key: BREVO_API_KEY
+        sync: false
