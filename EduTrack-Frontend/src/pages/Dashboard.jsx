@@ -1588,56 +1588,51 @@ function TeacherAttendance({ user, C }) {
   const loadStudentsForDate = (course, selectedDate) => {
     const today = new Date().toISOString().split("T")[0];
     const isPast = selectedDate < today;
-    setHistoryEditMode(isPast);
     setExistingRecords({});
 
-    // Fetch students in the teacher's department + stats for this course in parallel
+    // Fetch students in department, course stats, and existing records for this course + date in parallel
     const teacherDept = encodeURIComponent(user?.department || "");
     Promise.all([
       fetch(`${API}/api/students/department/${teacherDept}`).then(r=>r.json()).catch(() =>
         fetch(`${API}/api/students`).then(r=>r.json())
       ),
       fetch(`${API}/api/attendance/course/${course.courseId}/stats`).then(r=>r.json()).catch(()=>[]),
-    ]).then(async ([studentList, statsData]) => {
+      fetch(`${API}/api/attendance/course/${course.courseId}/date/${selectedDate}`).then(r=>r.json()).catch(()=>[]),
+    ]).then(([studentList, statsData, existingRecordsData]) => {
       // Filter by department on the client side as well (defence against fallback)
       const allStudents = (Array.isArray(studentList) ? studentList : [])
         .filter(s => !user?.department || s.department === user.department);
       const stats = Array.isArray(statsData) ? statsData : [];
+      const existing = Array.isArray(existingRecordsData) ? existingRecordsData : [];
 
       // Build statsMap
       const m = {};
       stats.forEach(s => { m[s.studentId] = s.attendancePercentage; });
       setStatsMap(m);
 
-      // Only show students who are enrolled in this course
-      // A student is "enrolled" if they have attendance records OR if it's a new date (show all dept students)
-      const enrolledIds = new Set(stats.map(s => s.studentId));
-      // If no attendance records yet for this course, show all students in teacher's department
-      const list = enrolledIds.size > 0
-        ? allStudents.filter(s => enrolledIds.has(s.studentId))
-        : allStudents;
-
+      const list = allStudents;
       setStudents(list);
 
-      if (isPast) {
-        const res = await fetch(`${API}/api/attendance/course/${course.courseId}/date/${selectedDate}`);
-        const existing = await res.json();
-        const recMap = {};
-        const statusInit = {};
-        list.forEach(s => { statusInit[s.studentId] = "Absent"; });
-        if (Array.isArray(existing)) {
-          existing.forEach(r => {
+      const recMap = {};
+      const statusInit = {};
+      
+      // Default to Present for today/future, or Absent for past (retaining original logic)
+      list.forEach(s => { statusInit[s.studentId] = isPast ? "Absent" : "Present"; });
+
+      if (existing.length > 0) {
+        existing.forEach(r => {
+          if (r.student && r.student.studentId) {
             recMap[r.student.studentId] = r.attendanceId;
             statusInit[r.student.studentId] = r.status;
-          });
-        }
+          }
+        });
         setExistingRecords(recMap);
-        setAttMap(statusInit);
+        setHistoryEditMode(true);
       } else {
-        const initMap = {};
-        list.forEach(s => initMap[s.studentId] = "Present");
-        setAttMap(initMap);
+        setExistingRecords({});
+        setHistoryEditMode(isPast);
       }
+      setAttMap(statusInit);
     }).catch(()=>{});
   };
 
@@ -1660,7 +1655,7 @@ function TeacherAttendance({ user, C }) {
     try {
       await Promise.all(students.map(s => {
         const status = attMap[s.studentId] || "Present";
-        if (historyEditMode && existingRecords[s.studentId]) {
+        if (existingRecords[s.studentId]) {
           // update existing record
           return fetch(`${API}/api/attendance/${existingRecords[s.studentId]}`, {
             method: "PUT",
@@ -1678,8 +1673,9 @@ function TeacherAttendance({ user, C }) {
       }));
       setSaveMsgType("success");
       setSaveMessage(`Attendance saved for ${date}`);
-      setHistoryEditMode(false);
-      fetchStats(selected.courseId);
+      
+      // Re-fetch everything for the current course and date to get database IDs and sync status correctly!
+      loadStudentsForDate(selected, date);
     } catch {
       setSaveMsgType("error");
       setSaveMessage("Failed to save. Please try again.");

@@ -158,10 +158,12 @@ export default function Signup({ onSignup, onGoLogin }) {
     // Check if registrations are disabled by admin (from server)
     try {
       const res = await fetch(`${process.env.REACT_APP_API_URL || "http://localhost:8080"}/api/system/settings`);
-      const settings = await res.json();
-      if (!settings.registrationOpen) {
-        setError("New registrations are currently disabled. Please contact your administrator.");
-        return;
+      if (res.ok) {
+        const settings = await res.json();
+        if (settings && settings.registrationOpen === false) {
+          setError("New registrations are currently disabled. Please contact your administrator.");
+          return;
+        }
       }
     } catch { /* if server unreachable, allow registration attempt */ }
     if (!validate()) return;

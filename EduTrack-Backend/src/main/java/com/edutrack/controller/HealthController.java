@@ -14,6 +14,11 @@ public class HealthController {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @GetMapping
+    public ResponseEntity<Map<String, Object>> healthCheck() {
+        return ResponseEntity.ok(Map.of("status", "UP"));
+    }
+
     @GetMapping("/db")
     public ResponseEntity<Map<String, Object>> checkDb() {
         try {
